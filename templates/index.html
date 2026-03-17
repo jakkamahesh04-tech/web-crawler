@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mini Search Engine</title>
+</head>
+
+<body>
+
+<h1>Mini Search Engine</h1>
+
+<form action="/search">
+<input type="text" name="q" placeholder="Search here">
+<button type="submit">Search</button>
+</form>
+
+{% if results %}
+<h2>Results</h2>
+
+<ul>
+{% for r in results %}
+<li>{{ r.document }} - Score: {{ r.score }}</li>
+{% endfor %}
+</ul>
+
+{% endif %}
+
+</body>
+</html>

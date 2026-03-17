@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WebScour Search Engine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      color: #1a73e8;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 620px;
+      margin-bottom: 30px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 12px 18px;
+      border: 2px solid #cdd7e6;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #1a73e8;
+    }
+
+    .search-box button {
+      padding: 12px 24px;
+      background: #1a73e8;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .search-box button:hover {
+      background: #1558b0;
+    }
+
+    #results {
+      width: 100%;
+      max-width: 620px;
+    }
+
+    .result-card {
+      background: white;
+      border: 1px solid #dde3ec;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      transition: box-shadow 0.2s;
+    }
+
+    .result-card:hover {
+      box-shadow: 0 3px 10px rgba(0,0,0,0.10);
+    }
+
+    .result-rank {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #1a73e8;
+      min-width: 32px;
+    }
+
+    .result-doc {
+      flex: 1;
+      font-size: 1rem;
+      color: #202124;
+      padding: 0 16px;
+      font-weight: 500;
+    }
+
+    .result-score {
+      font-size: 0.85rem;
+      color: #555;
+      background: #eaf1fb;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .no-results {
+      text-align: center;
+      color: #888;
+      margin-top: 20px;
+      font-size: 1rem;
+    }
+
+    .loading {
+      text-align: center;
+      color: #1a73e8;
+      margin-top: 20px;
+      font-size: 0.95rem;
+    }
+
+    .error-msg {
+      color: #c0392b;
+      text-align: center;
+      margin-top: 16px;
+      font-size: 0.9rem;
+    }
+
+    .results-header {
+      font-size: 0.85rem;
+      color: #555;
+      margin-bottom: 14px;
+    }
+
+    footer {
+      margin-top: auto;
+      padding-top: 40px;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔍 WebScour</h1>
+  <p class="subtitle">TF-IDF Powered Search Engine — Milestone 4</p>
+
+  <div class="search-box">
+    <input type="text" id="queryInput" placeholder="e.g. python crawler" />
+    <button onclick="doSearch()">Search</button>
+  </div>
+
+  <div id="results"></div>
+
+  <footer>WebScour &copy; 2025 — Milestone 4 Demo</footer>
+
+  <script>
+    // -----------------------------------------------
+    // Configuration: Update port if your API differs
+    // -----------------------------------------------
+    const API_BASE = "http://127.0.0.1:8000";
+
+    // Allow pressing Enter to search
+    document.getElementById("queryInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") doSearch();
+    });
+
+    async function doSearch() {
+      const query = document.getElementById("queryInput").value.trim();
+      const resultsDiv = document.getElementById("results");
+
+      if (!query) {
+        resultsDiv.innerHTML = `<p class="error-msg">⚠️ Please enter a search query.</p>`;
+        return;
+      }
+
+      resultsDiv.innerHTML = `<p class="loading">Searching...</p>`;
+
+      try {
+        const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+
+        if (!response.ok) {
+          resultsDiv.innerHTML = `<p class="error-msg">Error: ${data.error || "Unknown error"}</p>`;
+          return;
+        }
+
+        if (!data.results || data.results.length === 0) {
+          resultsDiv.innerHTML = `<p class="no-results">No documents found for "<strong>${query}</strong>".</p>`;
+          return;
+        }
+
+        let html = `<p class="results-header">Showing top ${data.results.length} result(s) for "<strong>${data.query}</strong>"</p>`;
+
+        data.results.forEach((item, index) => {
+          html += `
+            <div class="result-card">
+              <span class="result-rank">#${index + 1}</span>
+              <span class="result-doc">📄 ${item.document}</span>
+              <span class="result-score">Score: ${item.score}</span>
+            </div>
+          `;
+        });
+
+        resultsDiv.innerHTML = html;
+
+      } catch (err) {
+        resultsDiv.innerHTML = `
+          <p class="error-msg">
+            ❌ Could not connect to the API.<br/>
+            Make sure the FastAPI server is running:<br/>
+            <code>uvicorn api:app --reload</code>
+          </p>`;
+      }
+    }
+  </script>
+
+</body>
+</html>
